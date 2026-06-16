@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery</h1>
+                    <span class="subtitle">Release Notes Hub</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="btn-refresh" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate spinner-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search & Filter Controls -->
+        <section class="controls-card">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keywords...">
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">Filter by:</span>
+                <div class="filter-tags" id="filter-tags-container">
+                    <button class="filter-tag active" data-type="all">All Updates</button>
+                    <button class="filter-tag" data-type="Feature"><span class="badge feature-dot"></span>Features</button>
+                    <button class="filter-tag" data-type="Breaking"><span class="badge breaking-dot"></span>Breaking</button>
+                    <button class="filter-tag" data-type="Issue"><span class="badge issue-dot"></span>Issues</button>
+                    <button class="filter-tag" data-type="Announcement"><span class="badge announcement-dot"></span>Announcements</button>
+                    <button class="filter-tag" data-type="Change"><span class="badge change-dot"></span>Changes</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Feed Grid -->
+        <main class="feed-section">
+            <!-- Loading State -->
+            <div id="loading-state" class="status-container">
+                <div class="liquid-loader">
+                    <div class="bubble"></div>
+                    <div class="bubble"></div>
+                    <div class="bubble"></div>
+                </div>
+                <p>Fetching the latest BigQuery release notes...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="status-container hidden">
+                <div class="error-icon">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3>Failed to load release notes</h3>
+                <p id="error-message">Unknown error occurred</p>
+                <button id="btn-retry" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrows-rotate"></i> Try Again
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="status-container hidden">
+                <div class="empty-icon">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <h3>No updates found</h3>
+                <p>Try modifying your search query or filters.</p>
+            </div>
+
+            <!-- Release Notes List -->
+            <div id="notes-list" class="notes-grid hidden"></div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Data fetched from official <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud Feed</a></p>
+            <p>&copy; 2026 BigQuery Release Notes Explorer</p>
+        </footer>
+    </div>
+
+    <!-- Twitter/X Composer Modal (Custom Dialog) -->
+    <div id="tweet-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h2>
+                <button id="btn-close-modal" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="preview-box">
+                    <div class="preview-header">
+                        <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                        <div class="user-info">
+                            <span class="user-name">You</span>
+                            <span class="user-handle">@username</span>
+                        </div>
+                    </div>
+                    <textarea id="tweet-textarea" rows="6" maxlength="280"></textarea>
+                    <div class="char-counter">
+                        <span id="char-count">0</span>/280
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                <button id="btn-submit-tweet" class="btn btn-tweet">
+                    <i class="fa-brands fa-x-twitter"></i> Tweet Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Multi-selection Bottom Bar -->
+    <div id="selection-bar" class="selection-bar hidden">
+        <div class="selection-content">
+            <div class="selection-info">
+                <span class="counter-badge" id="selected-count">0</span>
+                <span class="selection-text">updates selected</span>
+            </div>
+            <div class="selection-actions">
+                <button id="btn-clear-selection" class="btn btn-link">Clear All</button>
+                <button id="btn-tweet-selected" class="btn btn-tweet">
+                    <i class="fa-brands fa-x-twitter"></i> Tweet Highlights
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
